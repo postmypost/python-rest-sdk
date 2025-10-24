@@ -90,17 +90,17 @@ Name | Type | Description  | Notes
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**200** |  |  -  |
-**400** |  |  -  |
-**401** |  |  -  |
-**403** |  |  -  |
-**404** |  |  -  |
-**422** |  |  -  |
+**200** | List of account metrics |  -  |
+**400** | Bad request |  -  |
+**401** | Unauthorized |  -  |
+**403** | Forbidden |  -  |
+**404** | Not found |  -  |
+**422** | Unprocessable Entity |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **get_analytics_publications**
-> PublicationAnalyticsResponse get_analytics_publications(project_id, account_id, date_from, date_to)
+> PublicationAnalyticsResponse get_analytics_publications(project_id, account_id, date_from, date_to, type=type, sort=sort, page=page, per_page=per_page)
 
 Get publications analytics
 
@@ -140,10 +140,14 @@ with postmypost_rest_sdk.ApiClient(configuration) as api_client:
     account_id = 'account_id_example' # str | Account ID
     date_from = '2013-10-20' # date | Start date of the period (YYYY-MM-DD)
     date_to = '2013-10-20' # date | End date of the period (YYYY-MM-DD)
+    type = 'type_example' # str | Publication Type (optional)
+    sort = 'sort_example' # str | List sorting parameter. Format: `sort=field` — ascending by field, `sort=-field` — descending by field. Multiple fields can be specified separated by a comma: `sort=field,-another_field`.  (optional)
+    page = 1 # int | Page number (starts from 1). (optional) (default to 1)
+    per_page = 20 # int | Number of items per page (maximum 50). (optional) (default to 20)
 
     try:
         # Get publications analytics
-        api_response = api_instance.get_analytics_publications(project_id, account_id, date_from, date_to)
+        api_response = api_instance.get_analytics_publications(project_id, account_id, date_from, date_to, type=type, sort=sort, page=page, per_page=per_page)
         print("The response of AnalyticsApi->get_analytics_publications:\n")
         pprint(api_response)
     except Exception as e:
@@ -161,6 +165,10 @@ Name | Type | Description  | Notes
  **account_id** | **str**| Account ID | 
  **date_from** | **date**| Start date of the period (YYYY-MM-DD) | 
  **date_to** | **date**| End date of the period (YYYY-MM-DD) | 
+ **type** | **str**| Publication Type | [optional] 
+ **sort** | **str**| List sorting parameter. Format: &#x60;sort&#x3D;field&#x60; — ascending by field, &#x60;sort&#x3D;-field&#x60; — descending by field. Multiple fields can be specified separated by a comma: &#x60;sort&#x3D;field,-another_field&#x60;.  | [optional] 
+ **page** | **int**| Page number (starts from 1). | [optional] [default to 1]
+ **per_page** | **int**| Number of items per page (maximum 50). | [optional] [default to 20]
 
 ### Return type
 
@@ -179,12 +187,12 @@ Name | Type | Description  | Notes
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**200** |  |  -  |
-**400** |  |  -  |
-**401** |  |  -  |
-**403** |  |  -  |
-**404** |  |  -  |
-**422** |  |  -  |
+**200** | List of post analytics |  -  |
+**400** | Bad request |  -  |
+**401** | Unauthorized |  -  |
+**403** | Forbidden |  -  |
+**404** | Not found |  -  |
+**422** | Unprocessable Entity |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

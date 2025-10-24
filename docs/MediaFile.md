@@ -8,7 +8,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **width** | **int** | File width in pixels | [optional] 
 **height** | **int** | File height in pixels | [optional] 
-**url** | **str** | URL to download or view the file | [optional] 
+**url** | **str** | URL to download or view the file | 
 
 ## Example
 

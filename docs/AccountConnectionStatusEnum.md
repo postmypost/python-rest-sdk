@@ -2,10 +2,11 @@
 
 Account connection status: 1 — connected, 2 — authorization required 
 
-## Properties
+## Enum
 
-Name | Type | Description | Notes
------------- | ------------- | ------------- | -------------
+* `CONNECTED` (value: `1`)
+
+* `AUTH_REQUIRED` (value: `2`)
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 
