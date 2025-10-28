@@ -140,7 +140,7 @@ with postmypost_rest_sdk.ApiClient(configuration) as api_client:
     account_id = 'account_id_example' # str | Account ID
     date_from = '2013-10-20' # date | Start date of the period (YYYY-MM-DD)
     date_to = '2013-10-20' # date | End date of the period (YYYY-MM-DD)
-    type = 'type_example' # str | Publication Type (optional)
+    type = 56 # int | Publication Type: 1 — post, 3 — story, 4 — reels/shorts  (optional)
     sort = 'sort_example' # str | List sorting parameter. Format: `sort=field` — ascending by field, `sort=-field` — descending by field. Multiple fields can be specified separated by a comma: `sort=field,-another_field`.  (optional)
     page = 1 # int | Page number (starts from 1). (optional) (default to 1)
     per_page = 20 # int | Number of items per page (maximum 50). (optional) (default to 20)
@@ -165,7 +165,7 @@ Name | Type | Description  | Notes
  **account_id** | **str**| Account ID | 
  **date_from** | **date**| Start date of the period (YYYY-MM-DD) | 
  **date_to** | **date**| End date of the period (YYYY-MM-DD) | 
- **type** | **str**| Publication Type | [optional] 
+ **type** | **int**| Publication Type: 1 — post, 3 — story, 4 — reels/shorts  | [optional] 
  **sort** | **str**| List sorting parameter. Format: &#x60;sort&#x3D;field&#x60; — ascending by field, &#x60;sort&#x3D;-field&#x60; — descending by field. Multiple fields can be specified separated by a comma: &#x60;sort&#x3D;field,-another_field&#x60;.  | [optional] 
  **page** | **int**| Page number (starts from 1). | [optional] [default to 1]
  **per_page** | **int**| Number of items per page (maximum 50). | [optional] [default to 20]
