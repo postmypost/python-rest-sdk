@@ -12,6 +12,7 @@ Name | Type | Description | Notes
 **content** | **str** | Post text | [optional] 
 **analytics** | **Dict[str, float]** | Metrics for the post (e.g. views, likes, comments, etc.) | 
 **attaches** | [**List[Attachment]**](Attachment.md) | Array of attachments | 
+**type** | [**PublicationAnalyticsTypeEnum**](PublicationAnalyticsTypeEnum.md) |  | 
 
 ## Example
 

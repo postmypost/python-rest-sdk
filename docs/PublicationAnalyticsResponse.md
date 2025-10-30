@@ -6,6 +6,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **data** | [**List[PublicationAnalytics]**](PublicationAnalytics.md) |  | 
+**pages** | [**Pagination**](Pagination.md) |  | [optional] 
 
 ## Example
 
