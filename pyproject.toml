@@ -1,6 +1,6 @@
 [project]
 name = "postmypost_rest_sdk"
-version = "1.0.5"
+version = "1.0.6"
 description = "Postmypost REST API"
 authors = [
   {name = "Postmypost Team",email = "support@postmypost.io"},
