@@ -19,8 +19,8 @@ import json
 
 from pydantic import BaseModel, ConfigDict
 from typing import Any, ClassVar, Dict, List
+from postmypost_rest_sdk.v5.models.content_insights_page_data_inner import ContentInsightsPageDataInner
 from postmypost_rest_sdk.v5.models.content_insights_pagination import ContentInsightsPagination
-from postmypost_rest_sdk.v5.models.content_insights_publication import ContentInsightsPublication
 from typing import Optional, Set
 from typing_extensions import Self
 
@@ -28,7 +28,7 @@ class ContentInsightsPage(BaseModel):
     """
     ContentInsightsPage
     """ # noqa: E501
-    data: List[ContentInsightsPublication]
+    data: List[ContentInsightsPageDataInner]
     pagination: ContentInsightsPagination
     __properties: ClassVar[List[str]] = ["data", "pagination"]
 
@@ -93,7 +93,7 @@ class ContentInsightsPage(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "data": [ContentInsightsPublication.from_dict(_item) for _item in obj["data"]] if obj.get("data") is not None else None,
+            "data": [ContentInsightsPageDataInner.from_dict(_item) for _item in obj["data"]] if obj.get("data") is not None else None,
             "pagination": ContentInsightsPagination.from_dict(obj["pagination"]) if obj.get("pagination") is not None else None
         })
         return _obj

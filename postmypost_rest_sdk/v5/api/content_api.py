@@ -491,6 +491,11 @@ class ContentApi:
         metrics: Annotated[Optional[Annotated[List[Annotated[str, Field(strict=True)]], Field(min_length=1, max_length=15)]], Field(description="Comma-separated unique metric codes for the first page. Omit to include all supported saved metrics. Check Capabilities for metric, period and publication type availability. The code published_at is reserved for date ordering.")] = None,
         sort: Annotated[Optional[Annotated[str, Field(strict=True)]], Field(description="First-page ordering as comma-separated field:direction pairs in precedence order. Each field is unique. Use published_at or a code explicitly selected in metrics, with asc or desc. The server defaults to published_at:desc when the parameter is omitted.")] = None,
         accept_language: Annotated[Optional[StrictStr], Field(description="Preferred languages for localizable response text, with optional quality weights. Available translations are English and Russian. Missing, invalid, or unsupported preferences fall back to English. Data and API codes are language-independent. ")] = None,
+        period: Annotated[Optional[StrictStr], Field(description="Use lifetime for the latest values, day or hour for grouped history, or observation for each exact saved timestamp. Defaults to lifetime.")] = None,
+        var_from: Annotated[Optional[datetime], Field(description="Inclusive start of the observation window, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.")] = None,
+        until: Annotated[Optional[datetime], Field(description="Exclusive end of the observation window, after from, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.")] = None,
+        published_from: Annotated[Optional[datetime], Field(description="Inclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC.")] = None,
+        published_until: Annotated[Optional[datetime], Field(description="Exclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC. Must be later than published_from if both are provided.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -506,7 +511,7 @@ class ContentApi:
     ) -> ContentInsightsPage:
         """List content insights
 
-        List active publications for one account. Each row includes the latest stored lifetime metrics from ClickHouse. For a VK community with owner access, explicitly request content_type=story to include Stories. A metric with a measured value of zero is returned. Each metric code appears once, with its total in value and any breakdowns grouped by dimension and option. The total is null when only breakdown values are available. A publication without measurements has an empty metrics array.  The Bearer token identifies the workspace. Send channel_id on the first page. Use limit to change the page size and content_type to select one or more publication types as a comma-separated list. Omit content_type to include all active publications. Each requested metric must be available in Capabilities for lifetime and at least one selected publication type. A metric appears only for the types that support it. Omit metrics to return all supported saved metrics. An unsupported metric selection returns 422.  Sort by published_at or by metrics selected explicitly in the request. List sort terms in precedence order with asc or desc for each. Metric ordering uses the latest stored lifetime total without a breakdown or option. Posts without that total sort last for either direction. The default is published_at:desc. If published_at is absent from sort, it is used descending as a tiebreaker, followed by content_type and external_content_id descending. The last two tiebreakers also apply when published_at already appears in sort.  For the next page, send only before with pagination.next. For the previous page, send only after with pagination.previous. The cursor restores the workspace, channel, page size, selected content types, metrics and sort. Access is checked on every page. A null cursor means there is no page in that direction.
+        List active publications for one channel. Use period=lifetime (the default) for the latest values in metrics. Use day, hour or observation for history in rows, with the same row format as Content Item Insights. Each history entry has the last saved value per UTC day or hour, or one row per exact saved timestamp for observation. An empty interval is omitted. A publication without observations has an empty rows array. For VK Stories, explicitly include content_type=story with owner access and use lifetime or observation.  The Bearer token identifies the workspace. On the first page send channel_id and optionally filter publication dates with published_from (inclusive) and published_until (exclusive), independently of period. For history, send from (inclusive) and until (exclusive) for the observation window, up to 366 days. The publication limit applies to a page of publications. Each publication in that page includes all its rows in the requested window. A page with more than 10000 history rows returns 422; shorten the range or reduce limit.  Use content_type to select publication types as a comma-separated list. Without it, active publications other than Stories are included. Each requested metric must be available for the selected period and at least one selected publication type. Omit metrics to return all supported saved metrics. Unsupported selections return 422. A measured zero is included. Breakdowns are grouped by dimension and option, and value is null when only breakdown values are available.  Sort by published_at or by metrics selected explicitly in the request. List sort terms in precedence order with asc or desc for each. Metric ordering uses the latest stored lifetime total without a breakdown or option. Posts without that total sort last for either direction. The default is published_at:desc. If published_at is absent from sort, it is used descending as a tiebreaker, followed by content_type and external_content_id descending. The last two tiebreakers also apply when published_at already appears in sort.  For the next page, send only before with pagination.next. For the previous page, send only after with pagination.previous. The cursor restores the workspace, channel, page size, selected content types, metrics, sort, period and date filters. Access is checked on every page. A null cursor means there is no page in that direction.
 
         :param channel_id: Channel in the token workspace. Required on the first page.
         :type channel_id: str
@@ -524,6 +529,16 @@ class ContentApi:
         :type sort: str
         :param accept_language: Preferred languages for localizable response text, with optional quality weights. Available translations are English and Russian. Missing, invalid, or unsupported preferences fall back to English. Data and API codes are language-independent.
         :type accept_language: str
+        :param period: Use lifetime for the latest values, day or hour for grouped history, or observation for each exact saved timestamp. Defaults to lifetime.
+        :type period: str
+        :param var_from: Inclusive start of the observation window, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.
+        :type var_from: datetime
+        :param until: Exclusive end of the observation window, after from, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.
+        :type until: datetime
+        :param published_from: Inclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC.
+        :type published_from: datetime
+        :param published_until: Exclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC. Must be later than published_from if both are provided.
+        :type published_until: datetime
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -555,6 +570,11 @@ class ContentApi:
             metrics=metrics,
             sort=sort,
             accept_language=accept_language,
+            period=period,
+            var_from=var_from,
+            until=until,
+            published_from=published_from,
+            published_until=published_until,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -594,6 +614,11 @@ class ContentApi:
         metrics: Annotated[Optional[Annotated[List[Annotated[str, Field(strict=True)]], Field(min_length=1, max_length=15)]], Field(description="Comma-separated unique metric codes for the first page. Omit to include all supported saved metrics. Check Capabilities for metric, period and publication type availability. The code published_at is reserved for date ordering.")] = None,
         sort: Annotated[Optional[Annotated[str, Field(strict=True)]], Field(description="First-page ordering as comma-separated field:direction pairs in precedence order. Each field is unique. Use published_at or a code explicitly selected in metrics, with asc or desc. The server defaults to published_at:desc when the parameter is omitted.")] = None,
         accept_language: Annotated[Optional[StrictStr], Field(description="Preferred languages for localizable response text, with optional quality weights. Available translations are English and Russian. Missing, invalid, or unsupported preferences fall back to English. Data and API codes are language-independent. ")] = None,
+        period: Annotated[Optional[StrictStr], Field(description="Use lifetime for the latest values, day or hour for grouped history, or observation for each exact saved timestamp. Defaults to lifetime.")] = None,
+        var_from: Annotated[Optional[datetime], Field(description="Inclusive start of the observation window, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.")] = None,
+        until: Annotated[Optional[datetime], Field(description="Exclusive end of the observation window, after from, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.")] = None,
+        published_from: Annotated[Optional[datetime], Field(description="Inclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC.")] = None,
+        published_until: Annotated[Optional[datetime], Field(description="Exclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC. Must be later than published_from if both are provided.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -609,7 +634,7 @@ class ContentApi:
     ) -> ApiResponse[ContentInsightsPage]:
         """List content insights
 
-        List active publications for one account. Each row includes the latest stored lifetime metrics from ClickHouse. For a VK community with owner access, explicitly request content_type=story to include Stories. A metric with a measured value of zero is returned. Each metric code appears once, with its total in value and any breakdowns grouped by dimension and option. The total is null when only breakdown values are available. A publication without measurements has an empty metrics array.  The Bearer token identifies the workspace. Send channel_id on the first page. Use limit to change the page size and content_type to select one or more publication types as a comma-separated list. Omit content_type to include all active publications. Each requested metric must be available in Capabilities for lifetime and at least one selected publication type. A metric appears only for the types that support it. Omit metrics to return all supported saved metrics. An unsupported metric selection returns 422.  Sort by published_at or by metrics selected explicitly in the request. List sort terms in precedence order with asc or desc for each. Metric ordering uses the latest stored lifetime total without a breakdown or option. Posts without that total sort last for either direction. The default is published_at:desc. If published_at is absent from sort, it is used descending as a tiebreaker, followed by content_type and external_content_id descending. The last two tiebreakers also apply when published_at already appears in sort.  For the next page, send only before with pagination.next. For the previous page, send only after with pagination.previous. The cursor restores the workspace, channel, page size, selected content types, metrics and sort. Access is checked on every page. A null cursor means there is no page in that direction.
+        List active publications for one channel. Use period=lifetime (the default) for the latest values in metrics. Use day, hour or observation for history in rows, with the same row format as Content Item Insights. Each history entry has the last saved value per UTC day or hour, or one row per exact saved timestamp for observation. An empty interval is omitted. A publication without observations has an empty rows array. For VK Stories, explicitly include content_type=story with owner access and use lifetime or observation.  The Bearer token identifies the workspace. On the first page send channel_id and optionally filter publication dates with published_from (inclusive) and published_until (exclusive), independently of period. For history, send from (inclusive) and until (exclusive) for the observation window, up to 366 days. The publication limit applies to a page of publications. Each publication in that page includes all its rows in the requested window. A page with more than 10000 history rows returns 422; shorten the range or reduce limit.  Use content_type to select publication types as a comma-separated list. Without it, active publications other than Stories are included. Each requested metric must be available for the selected period and at least one selected publication type. Omit metrics to return all supported saved metrics. Unsupported selections return 422. A measured zero is included. Breakdowns are grouped by dimension and option, and value is null when only breakdown values are available.  Sort by published_at or by metrics selected explicitly in the request. List sort terms in precedence order with asc or desc for each. Metric ordering uses the latest stored lifetime total without a breakdown or option. Posts without that total sort last for either direction. The default is published_at:desc. If published_at is absent from sort, it is used descending as a tiebreaker, followed by content_type and external_content_id descending. The last two tiebreakers also apply when published_at already appears in sort.  For the next page, send only before with pagination.next. For the previous page, send only after with pagination.previous. The cursor restores the workspace, channel, page size, selected content types, metrics, sort, period and date filters. Access is checked on every page. A null cursor means there is no page in that direction.
 
         :param channel_id: Channel in the token workspace. Required on the first page.
         :type channel_id: str
@@ -627,6 +652,16 @@ class ContentApi:
         :type sort: str
         :param accept_language: Preferred languages for localizable response text, with optional quality weights. Available translations are English and Russian. Missing, invalid, or unsupported preferences fall back to English. Data and API codes are language-independent.
         :type accept_language: str
+        :param period: Use lifetime for the latest values, day or hour for grouped history, or observation for each exact saved timestamp. Defaults to lifetime.
+        :type period: str
+        :param var_from: Inclusive start of the observation window, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.
+        :type var_from: datetime
+        :param until: Exclusive end of the observation window, after from, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.
+        :type until: datetime
+        :param published_from: Inclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC.
+        :type published_from: datetime
+        :param published_until: Exclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC. Must be later than published_from if both are provided.
+        :type published_until: datetime
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -658,6 +693,11 @@ class ContentApi:
             metrics=metrics,
             sort=sort,
             accept_language=accept_language,
+            period=period,
+            var_from=var_from,
+            until=until,
+            published_from=published_from,
+            published_until=published_until,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -697,6 +737,11 @@ class ContentApi:
         metrics: Annotated[Optional[Annotated[List[Annotated[str, Field(strict=True)]], Field(min_length=1, max_length=15)]], Field(description="Comma-separated unique metric codes for the first page. Omit to include all supported saved metrics. Check Capabilities for metric, period and publication type availability. The code published_at is reserved for date ordering.")] = None,
         sort: Annotated[Optional[Annotated[str, Field(strict=True)]], Field(description="First-page ordering as comma-separated field:direction pairs in precedence order. Each field is unique. Use published_at or a code explicitly selected in metrics, with asc or desc. The server defaults to published_at:desc when the parameter is omitted.")] = None,
         accept_language: Annotated[Optional[StrictStr], Field(description="Preferred languages for localizable response text, with optional quality weights. Available translations are English and Russian. Missing, invalid, or unsupported preferences fall back to English. Data and API codes are language-independent. ")] = None,
+        period: Annotated[Optional[StrictStr], Field(description="Use lifetime for the latest values, day or hour for grouped history, or observation for each exact saved timestamp. Defaults to lifetime.")] = None,
+        var_from: Annotated[Optional[datetime], Field(description="Inclusive start of the observation window, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.")] = None,
+        until: Annotated[Optional[datetime], Field(description="Exclusive end of the observation window, after from, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.")] = None,
+        published_from: Annotated[Optional[datetime], Field(description="Inclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC.")] = None,
+        published_until: Annotated[Optional[datetime], Field(description="Exclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC. Must be later than published_from if both are provided.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -712,7 +757,7 @@ class ContentApi:
     ) -> RESTResponseType:
         """List content insights
 
-        List active publications for one account. Each row includes the latest stored lifetime metrics from ClickHouse. For a VK community with owner access, explicitly request content_type=story to include Stories. A metric with a measured value of zero is returned. Each metric code appears once, with its total in value and any breakdowns grouped by dimension and option. The total is null when only breakdown values are available. A publication without measurements has an empty metrics array.  The Bearer token identifies the workspace. Send channel_id on the first page. Use limit to change the page size and content_type to select one or more publication types as a comma-separated list. Omit content_type to include all active publications. Each requested metric must be available in Capabilities for lifetime and at least one selected publication type. A metric appears only for the types that support it. Omit metrics to return all supported saved metrics. An unsupported metric selection returns 422.  Sort by published_at or by metrics selected explicitly in the request. List sort terms in precedence order with asc or desc for each. Metric ordering uses the latest stored lifetime total without a breakdown or option. Posts without that total sort last for either direction. The default is published_at:desc. If published_at is absent from sort, it is used descending as a tiebreaker, followed by content_type and external_content_id descending. The last two tiebreakers also apply when published_at already appears in sort.  For the next page, send only before with pagination.next. For the previous page, send only after with pagination.previous. The cursor restores the workspace, channel, page size, selected content types, metrics and sort. Access is checked on every page. A null cursor means there is no page in that direction.
+        List active publications for one channel. Use period=lifetime (the default) for the latest values in metrics. Use day, hour or observation for history in rows, with the same row format as Content Item Insights. Each history entry has the last saved value per UTC day or hour, or one row per exact saved timestamp for observation. An empty interval is omitted. A publication without observations has an empty rows array. For VK Stories, explicitly include content_type=story with owner access and use lifetime or observation.  The Bearer token identifies the workspace. On the first page send channel_id and optionally filter publication dates with published_from (inclusive) and published_until (exclusive), independently of period. For history, send from (inclusive) and until (exclusive) for the observation window, up to 366 days. The publication limit applies to a page of publications. Each publication in that page includes all its rows in the requested window. A page with more than 10000 history rows returns 422; shorten the range or reduce limit.  Use content_type to select publication types as a comma-separated list. Without it, active publications other than Stories are included. Each requested metric must be available for the selected period and at least one selected publication type. Omit metrics to return all supported saved metrics. Unsupported selections return 422. A measured zero is included. Breakdowns are grouped by dimension and option, and value is null when only breakdown values are available.  Sort by published_at or by metrics selected explicitly in the request. List sort terms in precedence order with asc or desc for each. Metric ordering uses the latest stored lifetime total without a breakdown or option. Posts without that total sort last for either direction. The default is published_at:desc. If published_at is absent from sort, it is used descending as a tiebreaker, followed by content_type and external_content_id descending. The last two tiebreakers also apply when published_at already appears in sort.  For the next page, send only before with pagination.next. For the previous page, send only after with pagination.previous. The cursor restores the workspace, channel, page size, selected content types, metrics, sort, period and date filters. Access is checked on every page. A null cursor means there is no page in that direction.
 
         :param channel_id: Channel in the token workspace. Required on the first page.
         :type channel_id: str
@@ -730,6 +775,16 @@ class ContentApi:
         :type sort: str
         :param accept_language: Preferred languages for localizable response text, with optional quality weights. Available translations are English and Russian. Missing, invalid, or unsupported preferences fall back to English. Data and API codes are language-independent.
         :type accept_language: str
+        :param period: Use lifetime for the latest values, day or hour for grouped history, or observation for each exact saved timestamp. Defaults to lifetime.
+        :type period: str
+        :param var_from: Inclusive start of the observation window, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.
+        :type var_from: datetime
+        :param until: Exclusive end of the observation window, after from, as an RFC 3339 timestamp from 1970 through 2148 in UTC. Required for day, hour and observation. Omit for lifetime.
+        :type until: datetime
+        :param published_from: Inclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC.
+        :type published_from: datetime
+        :param published_until: Exclusive publication time filter as an RFC 3339 timestamp with an offset, from 1970 through 2148 in UTC. Must be later than published_from if both are provided.
+        :type published_until: datetime
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -761,6 +816,11 @@ class ContentApi:
             metrics=metrics,
             sort=sort,
             accept_language=accept_language,
+            period=period,
+            var_from=var_from,
+            until=until,
+            published_from=published_from,
+            published_until=published_until,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -795,6 +855,11 @@ class ContentApi:
         metrics,
         sort,
         accept_language,
+        period,
+        var_from,
+        until,
+        published_from,
+        published_until,
         _request_auth,
         _content_type,
         _headers,
@@ -846,6 +911,62 @@ class ContentApi:
         if sort is not None:
 
             _query_params.append(('sort', sort))
+
+        if period is not None:
+
+            _query_params.append(('period', period))
+
+        if var_from is not None:
+            if isinstance(var_from, datetime):
+                _query_params.append(
+                    (
+                        'from',
+                        var_from.strftime(
+                            self.api_client.configuration.datetime_format
+                        )
+                    )
+                )
+            else:
+                _query_params.append(('from', var_from))
+
+        if until is not None:
+            if isinstance(until, datetime):
+                _query_params.append(
+                    (
+                        'until',
+                        until.strftime(
+                            self.api_client.configuration.datetime_format
+                        )
+                    )
+                )
+            else:
+                _query_params.append(('until', until))
+
+        if published_from is not None:
+            if isinstance(published_from, datetime):
+                _query_params.append(
+                    (
+                        'published_from',
+                        published_from.strftime(
+                            self.api_client.configuration.datetime_format
+                        )
+                    )
+                )
+            else:
+                _query_params.append(('published_from', published_from))
+
+        if published_until is not None:
+            if isinstance(published_until, datetime):
+                _query_params.append(
+                    (
+                        'published_until',
+                        published_until.strftime(
+                            self.api_client.configuration.datetime_format
+                        )
+                    )
+                )
+            else:
+                _query_params.append(('published_until', published_until))
 
         # process the header parameters
         if accept_language is not None:

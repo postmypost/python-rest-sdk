@@ -62,12 +62,12 @@ __all__ = [
     "ContentInsightsFormat",
     "ContentInsightsMetric",
     "ContentInsightsPage",
+    "ContentInsightsPageDataInner",
     "ContentInsightsPagination",
     "ContentInsightsPublication",
     "ContentItemInsightsHistoryPublication",
     "ContentItemInsightsPagination",
     "ContentItemInsightsResponse",
-    "ContentItemInsightsResponseDataInner",
     "ContentItemInsightsRow",
     "CreateAnalyticsCollectorTaskRequest",
     "CreateWorkspaceRequest",
@@ -140,12 +140,12 @@ from postmypost_rest_sdk.v5.models.content_capability_period import ContentCapab
 from postmypost_rest_sdk.v5.models.content_insights_format import ContentInsightsFormat as ContentInsightsFormat
 from postmypost_rest_sdk.v5.models.content_insights_metric import ContentInsightsMetric as ContentInsightsMetric
 from postmypost_rest_sdk.v5.models.content_insights_page import ContentInsightsPage as ContentInsightsPage
+from postmypost_rest_sdk.v5.models.content_insights_page_data_inner import ContentInsightsPageDataInner as ContentInsightsPageDataInner
 from postmypost_rest_sdk.v5.models.content_insights_pagination import ContentInsightsPagination as ContentInsightsPagination
 from postmypost_rest_sdk.v5.models.content_insights_publication import ContentInsightsPublication as ContentInsightsPublication
 from postmypost_rest_sdk.v5.models.content_item_insights_history_publication import ContentItemInsightsHistoryPublication as ContentItemInsightsHistoryPublication
 from postmypost_rest_sdk.v5.models.content_item_insights_pagination import ContentItemInsightsPagination as ContentItemInsightsPagination
 from postmypost_rest_sdk.v5.models.content_item_insights_response import ContentItemInsightsResponse as ContentItemInsightsResponse
-from postmypost_rest_sdk.v5.models.content_item_insights_response_data_inner import ContentItemInsightsResponseDataInner as ContentItemInsightsResponseDataInner
 from postmypost_rest_sdk.v5.models.content_item_insights_row import ContentItemInsightsRow as ContentItemInsightsRow
 from postmypost_rest_sdk.v5.models.create_analytics_collector_task_request import CreateAnalyticsCollectorTaskRequest as CreateAnalyticsCollectorTaskRequest
 from postmypost_rest_sdk.v5.models.create_workspace_request import CreateWorkspaceRequest as CreateWorkspaceRequest

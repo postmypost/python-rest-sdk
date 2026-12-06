@@ -20,8 +20,8 @@ import json
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Any, ClassVar, Dict, List
 from typing_extensions import Annotated
+from postmypost_rest_sdk.v5.models.content_insights_page_data_inner import ContentInsightsPageDataInner
 from postmypost_rest_sdk.v5.models.content_item_insights_pagination import ContentItemInsightsPagination
-from postmypost_rest_sdk.v5.models.content_item_insights_response_data_inner import ContentItemInsightsResponseDataInner
 from typing import Optional, Set
 from typing_extensions import Self
 
@@ -29,7 +29,7 @@ class ContentItemInsightsResponse(BaseModel):
     """
     ContentItemInsightsResponse
     """ # noqa: E501
-    data: Annotated[List[ContentItemInsightsResponseDataInner], Field(min_length=1, max_length=1)]
+    data: Annotated[List[ContentInsightsPageDataInner], Field(min_length=1, max_length=1)]
     pagination: ContentItemInsightsPagination
     __properties: ClassVar[List[str]] = ["data", "pagination"]
 
@@ -94,7 +94,7 @@ class ContentItemInsightsResponse(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "data": [ContentItemInsightsResponseDataInner.from_dict(_item) for _item in obj["data"]] if obj.get("data") is not None else None,
+            "data": [ContentInsightsPageDataInner.from_dict(_item) for _item in obj["data"]] if obj.get("data") is not None else None,
             "pagination": ContentItemInsightsPagination.from_dict(obj["pagination"]) if obj.get("pagination") is not None else None
         })
         return _obj
