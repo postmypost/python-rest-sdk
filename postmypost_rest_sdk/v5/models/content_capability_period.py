@@ -27,15 +27,15 @@ class ContentCapabilityPeriod(BaseModel):
     """
     ContentCapabilityPeriod
     """ # noqa: E501
-    code: StrictStr = Field(description="Use lifetime for the latest value, or day or hour for the last saved observation in each UTC bucket.")
+    code: StrictStr = Field(description="Use lifetime for the latest value, day or hour for grouped history, or observation for individual saved timestamps.")
     content_types: Annotated[List[Annotated[str, Field(strict=True)]], Field(min_length=1)] = Field(description="Publication types for which this metric is available in this period.")
     __properties: ClassVar[List[str]] = ["code", "content_types"]
 
     @field_validator('code')
     def code_validate_enum(cls, value):
         """Validates the enum"""
-        if value not in set(['lifetime', 'day', 'hour']):
-            raise ValueError("must be one of enum values ('lifetime', 'day', 'hour')")
+        if value not in set(['lifetime', 'day', 'hour', 'observation']):
+            raise ValueError("must be one of enum values ('lifetime', 'day', 'hour', 'observation')")
         return value
 
     model_config = ConfigDict(

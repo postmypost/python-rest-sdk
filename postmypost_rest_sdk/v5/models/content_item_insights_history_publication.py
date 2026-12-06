@@ -39,7 +39,7 @@ class ContentItemInsightsHistoryPublication(BaseModel):
     caption: StrictStr = Field(description="Stored text when available. Otherwise an empty string.")
     content_format: Optional[ContentInsightsFormat] = None
     preview_url: Optional[StrictStr] = Field(default=None, description="Preview image URL when available for VK content.")
-    rows: List[ContentItemInsightsRow] = Field(description="Saved observations by UTC day or hour in chronological order.")
+    rows: List[ContentItemInsightsRow] = Field(description="Saved observations in chronological order, grouped by UTC day or hour or returned by individual timestamp.")
     __properties: ClassVar[List[str]] = ["id", "external_content_id", "content_type", "published_at", "permalink", "caption", "content_format", "preview_url", "rows"]
 
     @field_validator('id')

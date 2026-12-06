@@ -29,7 +29,7 @@ class ContentItemInsightsRow(BaseModel):
     """
     ContentItemInsightsRow
     """ # noqa: E501
-    var_date: datetime = Field(description="Start of the UTC day or hour represented by this row.", alias="date")
+    var_date: datetime = Field(description="Start of the UTC interval for day or hour, or the exact saved UTC timestamp for observation.", alias="date")
     metrics: Annotated[List[ContentInsightsMetric], Field(min_length=1)]
     __properties: ClassVar[List[str]] = ["date", "metrics"]
 
