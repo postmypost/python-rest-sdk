@@ -662,7 +662,7 @@ class ProjectsApi:
     ) -> Project:
         """Create a project
 
-        Creates a project owned by the authenticated user. Requires permission to create projects.
+        Creates a project owned by the authenticated user. Requires permission to create projects. The avatar must be an active file from your account.
 
         :param create_project_request: (required)
         :type create_project_request: CreateProjectRequest
@@ -736,7 +736,7 @@ class ProjectsApi:
     ) -> ApiResponse[Project]:
         """Create a project
 
-        Creates a project owned by the authenticated user. Requires permission to create projects.
+        Creates a project owned by the authenticated user. Requires permission to create projects. The avatar must be an active file from your account.
 
         :param create_project_request: (required)
         :type create_project_request: CreateProjectRequest
@@ -810,7 +810,7 @@ class ProjectsApi:
     ) -> RESTResponseType:
         """Create a project
 
-        Creates a project owned by the authenticated user. Requires permission to create projects.
+        Creates a project owned by the authenticated user. Requires permission to create projects. The avatar must be an active file from your account.
 
         :param create_project_request: (required)
         :type create_project_request: CreateProjectRequest
@@ -3695,7 +3695,7 @@ class ProjectsApi:
     ) -> Project:
         """Edit a project
 
-        Send only the fields to change. Set avatar_file_id to null to remove the avatar.
+        Send only the fields to change. Use an active file from your account or set avatar_file_id to null to remove the avatar.
 
         :param id: Project ID. (required)
         :type id: int
@@ -3775,7 +3775,7 @@ class ProjectsApi:
     ) -> ApiResponse[Project]:
         """Edit a project
 
-        Send only the fields to change. Set avatar_file_id to null to remove the avatar.
+        Send only the fields to change. Use an active file from your account or set avatar_file_id to null to remove the avatar.
 
         :param id: Project ID. (required)
         :type id: int
@@ -3855,7 +3855,7 @@ class ProjectsApi:
     ) -> RESTResponseType:
         """Edit a project
 
-        Send only the fields to change. Set avatar_file_id to null to remove the avatar.
+        Send only the fields to change. Use an active file from your account or set avatar_file_id to null to remove the avatar.
 
         :param id: Project ID. (required)
         :type id: int
