@@ -5047,7 +5047,7 @@ class ProjectsApi:
     ) -> ProjectMember:
         """Replace member permissions
 
-        Choose rule_names with GET /projects/{id}/access-rules. This replaces the full selection.
+        Choose rule_names with GET /projects/{id}/access-rules. Send the complete selection of visible permissions. Existing hidden permissions are preserved. You cannot add hidden permissions.
 
         :param id: Project ID. (required)
         :type id: int
@@ -5135,7 +5135,7 @@ class ProjectsApi:
     ) -> ApiResponse[ProjectMember]:
         """Replace member permissions
 
-        Choose rule_names with GET /projects/{id}/access-rules. This replaces the full selection.
+        Choose rule_names with GET /projects/{id}/access-rules. Send the complete selection of visible permissions. Existing hidden permissions are preserved. You cannot add hidden permissions.
 
         :param id: Project ID. (required)
         :type id: int
@@ -5223,7 +5223,7 @@ class ProjectsApi:
     ) -> RESTResponseType:
         """Replace member permissions
 
-        Choose rule_names with GET /projects/{id}/access-rules. This replaces the full selection.
+        Choose rule_names with GET /projects/{id}/access-rules. Send the complete selection of visible permissions. Existing hidden permissions are preserved. You cannot add hidden permissions.
 
         :param id: Project ID. (required)
         :type id: int

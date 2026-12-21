@@ -33,8 +33,8 @@ class ProjectSettings(BaseModel):
     substitute_hashtag_comment: StrictInt
     hashtag_random: StrictInt
     substitute_location_rule: StrictInt
-    hashtag_min: Optional[Annotated[int, Field(le=30, strict=True, ge=0)]]
-    hashtag_max: Optional[Annotated[int, Field(le=30, strict=True, ge=0)]]
+    hashtag_min: Optional[StrictInt]
+    hashtag_max: Optional[StrictInt]
     __properties: ClassVar[List[str]] = ["publication_time", "substitute_hashtag_publication", "substitute_hashtag_comment", "hashtag_random", "substitute_location_rule", "hashtag_min", "hashtag_max"]
 
     @field_validator('publication_time', mode="before")
