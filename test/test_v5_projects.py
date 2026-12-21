@@ -1,6 +1,7 @@
 import json
 import unittest
 from unittest.mock import patch
+from io import BytesIO
 from urllib.parse import unquote
 
 from urllib3 import HTTPResponse
@@ -58,7 +59,7 @@ class ProjectsPreviewTest(unittest.TestCase):
         self.assertEqual(result.data, [created])
         self.assertEqual(result.pagination.to_dict(), pagination)
 
-    def test_member_ids_and_standalone_cursors(self):
+    def test_project_members_and_standalone_cursors(self):
         host = "http://127.0.0.1:18090/v5"
         config = v5.Configuration(host=host, access_token="local-test")
         member = {"project_id": 12, "id": 1, "user_id": 2, "name": "User 2",
@@ -69,17 +70,20 @@ class ProjectsPreviewTest(unittest.TestCase):
             send.side_effect = [
                 HTTPResponse(status=200, body=json.dumps({"data": data, "pagination": pagination}).encode())
                 for data in ([member], [], [], [], [])
-            ]
-            page = api.get_project_members(project_id=[12, 34], limit=10)
+            ] + [HTTPResponse(status=204, body=BytesIO())]
+            page = api.get_project_members(12, limit=10)
             self.assertEqual(page.data[0].project_id, 12)
-            api.get_project_members(before=page.pagination.next)
-            api.get_project_members(after=page.pagination.previous)
+            api.get_project_members(12, before=page.pagination.next)
+            api.get_project_members(12, after=page.pagination.previous)
             api.get_projects(before="next.cursor")
             api.get_projects(after="prev.cursor")
+            api.remove_project_member(12, 2)
+        self.assertEqual(send.call_args.args[0], "DELETE")
         self.assertEqual([unquote(r.args[1]) for r in send.call_args_list], [
-            host + "/project-members?project_id=12,34&limit=10",
-            host + "/project-members?before=next.cursor",
-            host + "/project-members?after=prev.cursor",
+            host + "/projects/12/members?limit=10",
+            host + "/projects/12/members?before=next.cursor",
+            host + "/projects/12/members?after=prev.cursor",
             host + "/projects?before=next.cursor",
             host + "/projects?after=prev.cursor",
+            host + "/projects/12/members/2",
         ])

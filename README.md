@@ -79,13 +79,15 @@ with v5.ApiClient(config) as client:
     projects = v5.ProjectsApi(client)
     created = projects.create_project(v5.CreateProjectRequest(name="Preview", timezone_id=528))
     page = projects.get_projects(sort="id:desc", limit=10)
-    members = projects.get_project_members(project_id=[created.id])
+    members = projects.get_project_members(created.id)
     if members.pagination.next:
-        more = projects.get_project_members(before=members.pagination.next)
+        more = projects.get_project_members(created.id, before=members.pagination.next)
 ```
 
 For the next page, send only `before` with `pagination.next`. To go back, send
-only `after` with `pagination.previous`. Each cursor preserves the original filters.
+only `after` with `pagination.previous`. Keep the project ID in the member list path.
+To leave a project, call `projects.remove_project_member(project_id, user_id)`
+with your own user ID. Owners must transfer ownership first.
 
 Run the offline test with `python -m unittest test.test_v5_projects`.
 
