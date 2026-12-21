@@ -122,3 +122,34 @@ class ProjectsPreviewTest(unittest.TestCase):
         self.assertEqual(json.loads(create.kwargs["body"]), body)
         self.assertEqual(listing.args, ("GET", url + "?before=next.cursor"))
         self.assertEqual(cancel.args, ("DELETE", url + "/23"))
+
+    def test_invite_with_selected_access_rule(self):
+        host = "http://127.0.0.1:18090/v5"
+        config = v5.Configuration(host=host, access_token="local-test")
+        choices = {"data": [
+            {"name": "postProjectPublicationModeration", "group": "general", "title": "Управление публикациями"},
+            {"name": "postProjectPublicationIndex", "group": "general", "title": "Просмотр публикаций",
+             "parent_name": "postProjectPublicationModeration"},
+        ]}
+        body = {"email": "colleague@example.test", "rule_names": ["postProjectPublicationIndex"]}
+        pending = {**body, "id": 23, "project_id": 12, "status": "pending", "user_type": 1, "user_id": None}
+        with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
+            api = v5.ProjectsApi(client)
+            send.side_effect = [
+                HTTPResponse(status=200, body=json.dumps(choices).encode()),
+                HTTPResponse(status=200, body=json.dumps(choices).encode()),
+                HTTPResponse(status=201, body=json.dumps(pending).encode()),
+            ]
+            api.get_project_access_rules(12)
+            rules = api.get_project_access_rules(12, accept_language="ru").data
+            selected = next(rule for rule in rules if rule.name == v5.ProjectRuleName.POSTPROJECTPUBLICATIONINDEX)
+            self.assertEqual(selected.title, "Просмотр публикаций")
+            self.assertIs(selected.parent_name, v5.ProjectRuleName.POSTPROJECTPUBLICATIONMODERATION)
+            api.create_project_invitation(12, v5.CreateProjectInvitationRequest(
+                email=body["email"], rule_names=[selected.name],
+            ))
+        default, localized, invite = send.call_args_list
+        self.assertEqual(localized.args, ("GET", host + "/projects/12/access-rules"))
+        self.assertNotIn("Accept-Language", default.kwargs["headers"])
+        self.assertEqual(localized.kwargs["headers"]["Accept-Language"], "ru")
+        self.assertEqual(json.loads(invite.kwargs["body"]), body)
