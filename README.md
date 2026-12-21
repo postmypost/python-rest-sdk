@@ -78,8 +78,14 @@ config = v5.Configuration(
 with v5.ApiClient(config) as client:
     projects = v5.ProjectsApi(client)
     created = projects.create_project(v5.CreateProjectRequest(name="Preview", timezone_id=528))
-    page = projects.get_projects(sort="-id", page=1, per_page=10)
+    page = projects.get_projects(sort="id:desc", limit=10)
+    members = projects.get_project_members(project_id=[created.id])
+    if members.pagination.next:
+        more = projects.get_project_members(before=members.pagination.next)
 ```
+
+For the next page, send only `before` with `pagination.next`. To go back, send
+only `after` with `pagination.previous`. Each cursor preserves the original filters.
 
 Run the offline test with `python -m unittest test.test_v5_projects`.
 

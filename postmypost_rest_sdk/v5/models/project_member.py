@@ -34,7 +34,8 @@ class ProjectMember(BaseModel):
     access_type: StrictInt
     user_type: StrictInt
     rule_names: List[StrictStr]
-    __properties: ClassVar[List[str]] = ["id", "user_id", "name", "access_type", "user_type", "rule_names"]
+    project_id: Annotated[int, Field(strict=True, ge=1)]
+    __properties: ClassVar[List[str]] = ["id", "user_id", "name", "access_type", "user_type", "rule_names", "project_id"]
 
     @field_validator('access_type')
     def access_type_validate_enum(cls, value):

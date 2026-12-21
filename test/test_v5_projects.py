@@ -1,6 +1,7 @@
 import json
 import unittest
 from unittest.mock import patch
+from urllib.parse import unquote
 
 from urllib3 import HTTPResponse
 
@@ -23,20 +24,19 @@ class ProjectsPreviewTest(unittest.TestCase):
         settings = {"publication_time": "12:30:00", "substitute_hashtag_publication": 0,
                     "substitute_hashtag_comment": 0, "hashtag_random": 0,
                     "substitute_location_rule": 0, "hashtag_min": None, "hashtag_max": None}
-        pages = {"page": 1, "per_page": 10, "total_pages": 1, "total_count": 1,
-                 "prev": None, "next": None}
+        pagination = {"next": "next.cursor", "previous": None}
 
         with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
             api = v5.ProjectsApi(client)
             send.side_effect = [
                 HTTPResponse(status=201, body=json.dumps(project).encode()),
-                HTTPResponse(status=200, body=json.dumps({"data": [project], "pages": pages}).encode()),
+                HTTPResponse(status=200, body=json.dumps({"data": [project], "pagination": pagination}).encode()),
                 HTTPResponse(status=200, body=json.dumps(project).encode()),
                 HTTPResponse(status=200, body=json.dumps(project).encode()),
                 HTTPResponse(status=200, body=json.dumps(settings).encode()),
             ]
             created = api.create_project(v5.CreateProjectRequest(**body))
-            result = api.get_projects(sort="-id", page=1, per_page=10)
+            result = api.get_projects(sort="name:asc,id:desc", limit=10)
 
             api.update_project(1, v5.UpdateProjectRequest(color=0))
             api.update_project(1, v5.UpdateProjectRequest(avatar_file_id=None))
@@ -45,7 +45,7 @@ class ProjectsPreviewTest(unittest.TestCase):
         create, listing, edit, clear, save = send.call_args_list
         self.assertEqual(create.args, ("POST", host + "/projects"))
         self.assertEqual(json.loads(create.kwargs["body"]), body)
-        self.assertEqual(listing.args, ("GET", host + "/projects?sort=-id&page=1&per_page=10"))
+        self.assertEqual(unquote(listing.args[1]), host + "/projects?sort=name:asc,id:desc&limit=10")
         self.assertEqual(edit.args, ("PATCH", host + "/projects/1"))
         self.assertEqual(json.loads(edit.kwargs["body"]), {"color": 0})
         self.assertEqual(json.loads(clear.kwargs["body"]), {"avatar_file_id": None})
@@ -56,4 +56,30 @@ class ProjectsPreviewTest(unittest.TestCase):
             self.assertEqual(request.kwargs["headers"]["Authorization"], "Bearer local-test")
         self.assertEqual(created.to_dict(), project)
         self.assertEqual(result.data, [created])
-        self.assertEqual(result.pages.to_dict(), pages)
+        self.assertEqual(result.pagination.to_dict(), pagination)
+
+    def test_member_ids_and_standalone_cursors(self):
+        host = "http://127.0.0.1:18090/v5"
+        config = v5.Configuration(host=host, access_token="local-test")
+        member = {"project_id": 12, "id": 1, "user_id": 2, "name": "User 2",
+                  "access_type": 2, "user_type": 1, "rule_names": ["postProjectPublicationIndex"]}
+        pagination = {"next": "next.cursor", "previous": "prev.cursor"}
+        with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
+            api = v5.ProjectsApi(client)
+            send.side_effect = [
+                HTTPResponse(status=200, body=json.dumps({"data": data, "pagination": pagination}).encode())
+                for data in ([member], [], [], [], [])
+            ]
+            page = api.get_project_members(project_id=[12, 34], limit=10)
+            self.assertEqual(page.data[0].project_id, 12)
+            api.get_project_members(before=page.pagination.next)
+            api.get_project_members(after=page.pagination.previous)
+            api.get_projects(before="next.cursor")
+            api.get_projects(after="prev.cursor")
+        self.assertEqual([unquote(r.args[1]) for r in send.call_args_list], [
+            host + "/project-members?project_id=12,34&limit=10",
+            host + "/project-members?before=next.cursor",
+            host + "/project-members?after=prev.cursor",
+            host + "/projects?before=next.cursor",
+            host + "/projects?after=prev.cursor",
+        ])

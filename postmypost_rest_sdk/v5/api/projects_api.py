@@ -23,6 +23,7 @@ from postmypost_rest_sdk.v5.models.create_project_request import CreateProjectRe
 from postmypost_rest_sdk.v5.models.move_project_request import MoveProjectRequest
 from postmypost_rest_sdk.v5.models.project import Project
 from postmypost_rest_sdk.v5.models.project_member import ProjectMember
+from postmypost_rest_sdk.v5.models.project_members_response import ProjectMembersResponse
 from postmypost_rest_sdk.v5.models.project_settings import ProjectSettings
 from postmypost_rest_sdk.v5.models.projects_response import ProjectsResponse
 from postmypost_rest_sdk.v5.models.transfer_project_request import TransferProjectRequest
@@ -1492,7 +1493,10 @@ class ProjectsApi:
     @validate_call
     def get_project_members(
         self,
-        id: Annotated[int, Field(strict=True, ge=1, description="Project ID.")],
+        project_id: Annotated[Optional[Annotated[List[Annotated[int, Field(strict=True, ge=1)]], Field(min_length=1, max_length=50)]], Field(description="On the first request, provide 1 to 50 distinct project IDs separated by commas.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Page size for the first request. Defaults to 20 on the server.")] = None,
+        before: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.next to retrieve the next page.")] = None,
+        after: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.previous to retrieve the preceding page.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -1505,12 +1509,19 @@ class ProjectsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> List[ProjectMember]:
+    ) -> ProjectMembersResponse:
         """List registered members
 
+        The first request requires project_id. Each membership includes its project_id. Sorted by project_id and then membership id. Inaccessible projects fail the entire request. Pass only before with pagination.next to continue or only after with pagination.previous to go back. The signed cursor preserves the filters, ordering and limit. Access is checked on every page.
 
-        :param id: Project ID. (required)
-        :type id: int
+        :param project_id: On the first request, provide 1 to 50 distinct project IDs separated by commas.
+        :type project_id: List[int]
+        :param limit: Page size for the first request. Defaults to 20 on the server.
+        :type limit: int
+        :param before: Send only pagination.next to retrieve the next page.
+        :type before: str
+        :param after: Send only pagination.previous to retrieve the preceding page.
+        :type after: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -1534,7 +1545,10 @@ class ProjectsApi:
         """ # noqa: E501
 
         _param = self._get_project_members_serialize(
-            id=id,
+            project_id=project_id,
+            limit=limit,
+            before=before,
+            after=after,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -1542,7 +1556,7 @@ class ProjectsApi:
         )
 
         _response_types_map: Dict[str, Optional[str]] = {
-            '200': "List[ProjectMember]",
+            '200': "ProjectMembersResponse",
             '400': "ApiError",
             '401': "ApiError",
             '403': "ApiError",
@@ -1563,7 +1577,10 @@ class ProjectsApi:
     @validate_call
     def get_project_members_with_http_info(
         self,
-        id: Annotated[int, Field(strict=True, ge=1, description="Project ID.")],
+        project_id: Annotated[Optional[Annotated[List[Annotated[int, Field(strict=True, ge=1)]], Field(min_length=1, max_length=50)]], Field(description="On the first request, provide 1 to 50 distinct project IDs separated by commas.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Page size for the first request. Defaults to 20 on the server.")] = None,
+        before: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.next to retrieve the next page.")] = None,
+        after: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.previous to retrieve the preceding page.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -1576,12 +1593,19 @@ class ProjectsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> ApiResponse[List[ProjectMember]]:
+    ) -> ApiResponse[ProjectMembersResponse]:
         """List registered members
 
+        The first request requires project_id. Each membership includes its project_id. Sorted by project_id and then membership id. Inaccessible projects fail the entire request. Pass only before with pagination.next to continue or only after with pagination.previous to go back. The signed cursor preserves the filters, ordering and limit. Access is checked on every page.
 
-        :param id: Project ID. (required)
-        :type id: int
+        :param project_id: On the first request, provide 1 to 50 distinct project IDs separated by commas.
+        :type project_id: List[int]
+        :param limit: Page size for the first request. Defaults to 20 on the server.
+        :type limit: int
+        :param before: Send only pagination.next to retrieve the next page.
+        :type before: str
+        :param after: Send only pagination.previous to retrieve the preceding page.
+        :type after: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -1605,7 +1629,10 @@ class ProjectsApi:
         """ # noqa: E501
 
         _param = self._get_project_members_serialize(
-            id=id,
+            project_id=project_id,
+            limit=limit,
+            before=before,
+            after=after,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -1613,7 +1640,7 @@ class ProjectsApi:
         )
 
         _response_types_map: Dict[str, Optional[str]] = {
-            '200': "List[ProjectMember]",
+            '200': "ProjectMembersResponse",
             '400': "ApiError",
             '401': "ApiError",
             '403': "ApiError",
@@ -1634,7 +1661,10 @@ class ProjectsApi:
     @validate_call
     def get_project_members_without_preload_content(
         self,
-        id: Annotated[int, Field(strict=True, ge=1, description="Project ID.")],
+        project_id: Annotated[Optional[Annotated[List[Annotated[int, Field(strict=True, ge=1)]], Field(min_length=1, max_length=50)]], Field(description="On the first request, provide 1 to 50 distinct project IDs separated by commas.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Page size for the first request. Defaults to 20 on the server.")] = None,
+        before: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.next to retrieve the next page.")] = None,
+        after: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.previous to retrieve the preceding page.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -1650,9 +1680,16 @@ class ProjectsApi:
     ) -> RESTResponseType:
         """List registered members
 
+        The first request requires project_id. Each membership includes its project_id. Sorted by project_id and then membership id. Inaccessible projects fail the entire request. Pass only before with pagination.next to continue or only after with pagination.previous to go back. The signed cursor preserves the filters, ordering and limit. Access is checked on every page.
 
-        :param id: Project ID. (required)
-        :type id: int
+        :param project_id: On the first request, provide 1 to 50 distinct project IDs separated by commas.
+        :type project_id: List[int]
+        :param limit: Page size for the first request. Defaults to 20 on the server.
+        :type limit: int
+        :param before: Send only pagination.next to retrieve the next page.
+        :type before: str
+        :param after: Send only pagination.previous to retrieve the preceding page.
+        :type after: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -1676,7 +1713,10 @@ class ProjectsApi:
         """ # noqa: E501
 
         _param = self._get_project_members_serialize(
-            id=id,
+            project_id=project_id,
+            limit=limit,
+            before=before,
+            after=after,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -1684,7 +1724,7 @@ class ProjectsApi:
         )
 
         _response_types_map: Dict[str, Optional[str]] = {
-            '200': "List[ProjectMember]",
+            '200': "ProjectMembersResponse",
             '400': "ApiError",
             '401': "ApiError",
             '403': "ApiError",
@@ -1700,7 +1740,10 @@ class ProjectsApi:
 
     def _get_project_members_serialize(
         self,
-        id,
+        project_id,
+        limit,
+        before,
+        after,
         _request_auth,
         _content_type,
         _headers,
@@ -1710,6 +1753,7 @@ class ProjectsApi:
         _host = None
 
         _collection_formats: Dict[str, str] = {
+            'project_id': 'csv',
         }
 
         _path_params: Dict[str, str] = {}
@@ -1722,9 +1766,23 @@ class ProjectsApi:
         _body_params: Optional[bytes] = None
 
         # process the path parameters
-        if id is not None:
-            _path_params['id'] = id
         # process the query parameters
+        if project_id is not None:
+
+            _query_params.append(('project_id', project_id))
+
+        if limit is not None:
+
+            _query_params.append(('limit', limit))
+
+        if before is not None:
+
+            _query_params.append(('before', before))
+
+        if after is not None:
+
+            _query_params.append(('after', after))
+
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -1746,7 +1804,7 @@ class ProjectsApi:
 
         return self.api_client.param_serialize(
             method='GET',
-            resource_path='/projects/{id}/members',
+            resource_path='/project-members',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -2038,12 +2096,13 @@ class ProjectsApi:
     @validate_call
     def get_projects(
         self,
-        sort: Annotated[Optional[Annotated[str, Field(strict=True)]], Field(description="Sort by id, name, timezone_id or personal position. Separate keys with commas and prefix descending keys with a minus sign.")] = None,
-        page: Annotated[Optional[Annotated[int, Field(le=2147483647, strict=True, ge=1)]], Field(description="Page number, starting at 1.")] = None,
-        per_page: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Number of projects per page.")] = None,
-        status: Annotated[Optional[StrictInt], Field(description="Choose active (1) or archived (2) projects.")] = None,
+        sort: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Comma-separated fields with explicit asc or desc direction. Choose name, timezone_id, position or id once each. Defaults to name:asc with id as a tie-breaker. Use position:asc,name:asc for drag and drop.")] = None,
+        status: Annotated[Optional[StrictInt], Field(description="Choose active (1) or archived (2) projects. Defaults to active on the server.")] = None,
         id: Annotated[Optional[Annotated[int, Field(strict=True, ge=1)]], Field(description="Filter by project ID.")] = None,
         name: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Find a substring of the project name.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Page size for the first request. Defaults to 20 on the server.")] = None,
+        before: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.next to retrieve the next page.")] = None,
+        after: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.previous to retrieve the preceding page.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2059,20 +2118,22 @@ class ProjectsApi:
     ) -> ProjectsResponse:
         """List projects
 
-        Returns a page of accessible projects. Pages beyond the end return the last page.
+        Returns accessible projects. Pass only before with pagination.next to continue or only after with pagination.previous to go back. The signed cursor preserves the filters, ordering and limit. Access is checked on every page.
 
-        :param sort: Sort by id, name, timezone_id or personal position. Separate keys with commas and prefix descending keys with a minus sign.
+        :param sort: Comma-separated fields with explicit asc or desc direction. Choose name, timezone_id, position or id once each. Defaults to name:asc with id as a tie-breaker. Use position:asc,name:asc for drag and drop.
         :type sort: str
-        :param page: Page number, starting at 1.
-        :type page: int
-        :param per_page: Number of projects per page.
-        :type per_page: int
-        :param status: Choose active (1) or archived (2) projects.
+        :param status: Choose active (1) or archived (2) projects. Defaults to active on the server.
         :type status: int
         :param id: Filter by project ID.
         :type id: int
         :param name: Find a substring of the project name.
         :type name: str
+        :param limit: Page size for the first request. Defaults to 20 on the server.
+        :type limit: int
+        :param before: Send only pagination.next to retrieve the next page.
+        :type before: str
+        :param after: Send only pagination.previous to retrieve the preceding page.
+        :type after: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2097,11 +2158,12 @@ class ProjectsApi:
 
         _param = self._get_projects_serialize(
             sort=sort,
-            page=page,
-            per_page=per_page,
             status=status,
             id=id,
             name=name,
+            limit=limit,
+            before=before,
+            after=after,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2113,6 +2175,7 @@ class ProjectsApi:
             '400': "ApiError",
             '401': "ApiError",
             '403': "ApiError",
+            '422': "ApiError",
             '500': "ApiError",
         }
         response_data = self.api_client.call_api(
@@ -2129,12 +2192,13 @@ class ProjectsApi:
     @validate_call
     def get_projects_with_http_info(
         self,
-        sort: Annotated[Optional[Annotated[str, Field(strict=True)]], Field(description="Sort by id, name, timezone_id or personal position. Separate keys with commas and prefix descending keys with a minus sign.")] = None,
-        page: Annotated[Optional[Annotated[int, Field(le=2147483647, strict=True, ge=1)]], Field(description="Page number, starting at 1.")] = None,
-        per_page: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Number of projects per page.")] = None,
-        status: Annotated[Optional[StrictInt], Field(description="Choose active (1) or archived (2) projects.")] = None,
+        sort: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Comma-separated fields with explicit asc or desc direction. Choose name, timezone_id, position or id once each. Defaults to name:asc with id as a tie-breaker. Use position:asc,name:asc for drag and drop.")] = None,
+        status: Annotated[Optional[StrictInt], Field(description="Choose active (1) or archived (2) projects. Defaults to active on the server.")] = None,
         id: Annotated[Optional[Annotated[int, Field(strict=True, ge=1)]], Field(description="Filter by project ID.")] = None,
         name: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Find a substring of the project name.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Page size for the first request. Defaults to 20 on the server.")] = None,
+        before: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.next to retrieve the next page.")] = None,
+        after: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.previous to retrieve the preceding page.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2150,20 +2214,22 @@ class ProjectsApi:
     ) -> ApiResponse[ProjectsResponse]:
         """List projects
 
-        Returns a page of accessible projects. Pages beyond the end return the last page.
+        Returns accessible projects. Pass only before with pagination.next to continue or only after with pagination.previous to go back. The signed cursor preserves the filters, ordering and limit. Access is checked on every page.
 
-        :param sort: Sort by id, name, timezone_id or personal position. Separate keys with commas and prefix descending keys with a minus sign.
+        :param sort: Comma-separated fields with explicit asc or desc direction. Choose name, timezone_id, position or id once each. Defaults to name:asc with id as a tie-breaker. Use position:asc,name:asc for drag and drop.
         :type sort: str
-        :param page: Page number, starting at 1.
-        :type page: int
-        :param per_page: Number of projects per page.
-        :type per_page: int
-        :param status: Choose active (1) or archived (2) projects.
+        :param status: Choose active (1) or archived (2) projects. Defaults to active on the server.
         :type status: int
         :param id: Filter by project ID.
         :type id: int
         :param name: Find a substring of the project name.
         :type name: str
+        :param limit: Page size for the first request. Defaults to 20 on the server.
+        :type limit: int
+        :param before: Send only pagination.next to retrieve the next page.
+        :type before: str
+        :param after: Send only pagination.previous to retrieve the preceding page.
+        :type after: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2188,11 +2254,12 @@ class ProjectsApi:
 
         _param = self._get_projects_serialize(
             sort=sort,
-            page=page,
-            per_page=per_page,
             status=status,
             id=id,
             name=name,
+            limit=limit,
+            before=before,
+            after=after,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2204,6 +2271,7 @@ class ProjectsApi:
             '400': "ApiError",
             '401': "ApiError",
             '403': "ApiError",
+            '422': "ApiError",
             '500': "ApiError",
         }
         response_data = self.api_client.call_api(
@@ -2220,12 +2288,13 @@ class ProjectsApi:
     @validate_call
     def get_projects_without_preload_content(
         self,
-        sort: Annotated[Optional[Annotated[str, Field(strict=True)]], Field(description="Sort by id, name, timezone_id or personal position. Separate keys with commas and prefix descending keys with a minus sign.")] = None,
-        page: Annotated[Optional[Annotated[int, Field(le=2147483647, strict=True, ge=1)]], Field(description="Page number, starting at 1.")] = None,
-        per_page: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Number of projects per page.")] = None,
-        status: Annotated[Optional[StrictInt], Field(description="Choose active (1) or archived (2) projects.")] = None,
+        sort: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Comma-separated fields with explicit asc or desc direction. Choose name, timezone_id, position or id once each. Defaults to name:asc with id as a tie-breaker. Use position:asc,name:asc for drag and drop.")] = None,
+        status: Annotated[Optional[StrictInt], Field(description="Choose active (1) or archived (2) projects. Defaults to active on the server.")] = None,
         id: Annotated[Optional[Annotated[int, Field(strict=True, ge=1)]], Field(description="Filter by project ID.")] = None,
         name: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Find a substring of the project name.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="Page size for the first request. Defaults to 20 on the server.")] = None,
+        before: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.next to retrieve the next page.")] = None,
+        after: Annotated[Optional[Annotated[str, Field(min_length=1, strict=True)]], Field(description="Send only pagination.previous to retrieve the preceding page.")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2241,20 +2310,22 @@ class ProjectsApi:
     ) -> RESTResponseType:
         """List projects
 
-        Returns a page of accessible projects. Pages beyond the end return the last page.
+        Returns accessible projects. Pass only before with pagination.next to continue or only after with pagination.previous to go back. The signed cursor preserves the filters, ordering and limit. Access is checked on every page.
 
-        :param sort: Sort by id, name, timezone_id or personal position. Separate keys with commas and prefix descending keys with a minus sign.
+        :param sort: Comma-separated fields with explicit asc or desc direction. Choose name, timezone_id, position or id once each. Defaults to name:asc with id as a tie-breaker. Use position:asc,name:asc for drag and drop.
         :type sort: str
-        :param page: Page number, starting at 1.
-        :type page: int
-        :param per_page: Number of projects per page.
-        :type per_page: int
-        :param status: Choose active (1) or archived (2) projects.
+        :param status: Choose active (1) or archived (2) projects. Defaults to active on the server.
         :type status: int
         :param id: Filter by project ID.
         :type id: int
         :param name: Find a substring of the project name.
         :type name: str
+        :param limit: Page size for the first request. Defaults to 20 on the server.
+        :type limit: int
+        :param before: Send only pagination.next to retrieve the next page.
+        :type before: str
+        :param after: Send only pagination.previous to retrieve the preceding page.
+        :type after: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2279,11 +2350,12 @@ class ProjectsApi:
 
         _param = self._get_projects_serialize(
             sort=sort,
-            page=page,
-            per_page=per_page,
             status=status,
             id=id,
             name=name,
+            limit=limit,
+            before=before,
+            after=after,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2295,6 +2367,7 @@ class ProjectsApi:
             '400': "ApiError",
             '401': "ApiError",
             '403': "ApiError",
+            '422': "ApiError",
             '500': "ApiError",
         }
         response_data = self.api_client.call_api(
@@ -2307,11 +2380,12 @@ class ProjectsApi:
     def _get_projects_serialize(
         self,
         sort,
-        page,
-        per_page,
         status,
         id,
         name,
+        limit,
+        before,
+        after,
         _request_auth,
         _content_type,
         _headers,
@@ -2338,14 +2412,6 @@ class ProjectsApi:
 
             _query_params.append(('sort', sort))
 
-        if page is not None:
-
-            _query_params.append(('page', page))
-
-        if per_page is not None:
-
-            _query_params.append(('per_page', per_page))
-
         if status is not None:
 
             _query_params.append(('status', status))
@@ -2357,6 +2423,18 @@ class ProjectsApi:
         if name is not None:
 
             _query_params.append(('name', name))
+
+        if limit is not None:
+
+            _query_params.append(('limit', limit))
+
+        if before is not None:
+
+            _query_params.append(('before', before))
+
+        if after is not None:
+
+            _query_params.append(('after', after))
 
         # process the header parameters
         # process the form parameters

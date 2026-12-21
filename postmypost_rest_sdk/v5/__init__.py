@@ -35,6 +35,7 @@ __all__ = [
     "Pagination",
     "Project",
     "ProjectMember",
+    "ProjectMembersResponse",
     "ProjectSettings",
     "ProjectsResponse",
     "TransferProjectRequest",
@@ -64,6 +65,7 @@ from postmypost_rest_sdk.v5.models.move_project_request import MoveProjectReques
 from postmypost_rest_sdk.v5.models.pagination import Pagination as Pagination
 from postmypost_rest_sdk.v5.models.project import Project as Project
 from postmypost_rest_sdk.v5.models.project_member import ProjectMember as ProjectMember
+from postmypost_rest_sdk.v5.models.project_members_response import ProjectMembersResponse as ProjectMembersResponse
 from postmypost_rest_sdk.v5.models.project_settings import ProjectSettings as ProjectSettings
 from postmypost_rest_sdk.v5.models.projects_response import ProjectsResponse as ProjectsResponse
 from postmypost_rest_sdk.v5.models.transfer_project_request import TransferProjectRequest as TransferProjectRequest

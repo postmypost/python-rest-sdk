@@ -17,9 +17,8 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
-from typing_extensions import Annotated
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -28,13 +27,9 @@ class Pagination(BaseModel):
     """
     Pagination
     """ # noqa: E501
-    page: Annotated[int, Field(strict=True, ge=1)] = Field(json_schema_extra={"examples": [1]})
-    per_page: Annotated[int, Field(le=50, strict=True, ge=1)] = Field(json_schema_extra={"examples": [20]})
-    total_pages: Annotated[int, Field(strict=True, ge=0)] = Field(json_schema_extra={"examples": [1]})
-    total_count: Annotated[int, Field(strict=True, ge=0)] = Field(json_schema_extra={"examples": [1]})
-    prev: Optional[Annotated[int, Field(strict=True, ge=1)]]
-    next: Optional[Annotated[int, Field(strict=True, ge=1)]]
-    __properties: ClassVar[List[str]] = ["page", "per_page", "total_pages", "total_count", "prev", "next"]
+    next: Optional[StrictStr] = Field(description="Opaque cursor for before, or null on the last page.")
+    previous: Optional[StrictStr] = Field(description="Opaque cursor for after, or null on the first page.")
+    __properties: ClassVar[List[str]] = ["next", "previous"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -75,15 +70,15 @@ class Pagination(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
-        # set to None if prev (nullable) is None
-        # and model_fields_set contains the field
-        if self.prev is None and "prev" in self.model_fields_set:
-            _dict['prev'] = None
-
         # set to None if next (nullable) is None
         # and model_fields_set contains the field
         if self.next is None and "next" in self.model_fields_set:
             _dict['next'] = None
+
+        # set to None if previous (nullable) is None
+        # and model_fields_set contains the field
+        if self.previous is None and "previous" in self.model_fields_set:
+            _dict['previous'] = None
 
         return _dict
 

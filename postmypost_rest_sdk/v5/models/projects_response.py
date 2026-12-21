@@ -30,8 +30,8 @@ class ProjectsResponse(BaseModel):
     ProjectsResponse
     """ # noqa: E501
     data: List[Project]
-    pages: Pagination
-    __properties: ClassVar[List[str]] = ["data", "pages"]
+    pagination: Pagination
+    __properties: ClassVar[List[str]] = ["data", "pagination"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -78,9 +78,9 @@ class ProjectsResponse(BaseModel):
             for _item_data in self.data:
                 _items.append(_item_data.to_dict() if _item_data is not None else None)
             _dict['data'] = _items
-        # override the default output from pydantic by calling `to_dict()` of pages
-        if self.pages:
-            _dict['pages'] = self.pages.to_dict()
+        # override the default output from pydantic by calling `to_dict()` of pagination
+        if self.pagination:
+            _dict['pagination'] = self.pagination.to_dict()
         return _dict
 
     @classmethod
