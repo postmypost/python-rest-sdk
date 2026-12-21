@@ -33,28 +33,37 @@ class ProjectsPreviewTest(unittest.TestCase):
         settings = {"publication_time": "12:30:00", "substitute_hashtag_publication": 0,
                     "substitute_hashtag_comment": 0, "hashtag_random": 0,
                     "substitute_location_rule": 0, "hashtag_min": None, "hashtag_max": None}
+        detail = {**project, "settings": settings}
+        order = "a" * 64
         patch_body = {"settings": {"hashtag_min": None, "hashtag_max": None},
-                      "previous_index": 1, "current_index": 0}
+                      "previous_index": 1, "current_index": 0, "order_version": order}
         pagination = {"next": "next.cursor", "previous": None}
 
         with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
             api = v5.ProjectsApi(client)
             send.side_effect = [
-                HTTPResponse(status=201, body=json.dumps(project).encode()),
-                HTTPResponse(status=200, body=json.dumps({"data": [project], "pagination": pagination}).encode()),
-                HTTPResponse(status=200, body=json.dumps(project).encode()),
-                HTTPResponse(status=200, body=json.dumps(project).encode()),
-                HTTPResponse(status=200, body=json.dumps({**project, "settings": settings}).encode()),
+                HTTPResponse(status=201, headers={"Etag": '"v1"'}, body=json.dumps(detail).encode()),
+                HTTPResponse(status=200, headers={"X-Order-Version": order},
+                             body=json.dumps({"data": [project], "pagination": pagination}).encode()),
+                HTTPResponse(status=200, body=json.dumps(detail).encode()),
+                HTTPResponse(status=200, body=json.dumps(detail).encode()),
+                HTTPResponse(status=200, body=json.dumps(detail).encode()),
             ]
-            created = api.create_project(v5.CreateProjectRequest(**body))
-            result = api.get_projects(sort="name:asc,id:desc", limit=10)
-
-            api.update_project(1, v5.UpdateProjectRequest(color=0))
-            api.update_project(1, v5.UpdateProjectRequest(avatar_file_id=None))
-            saved = api.update_project(1, v5.UpdateProjectRequest.from_dict(patch_body))
+            created = api.create_project_with_http_info(
+                create_project_request=v5.CreateProjectRequest(**body), idempotency_key="create-1", accept_language="ru",
+            )
+            result = api.get_projects_with_http_info(sort="name:asc,id:desc", limit=10)
+            api.update_project(id=1, update_project_request=v5.UpdateProjectRequest(color=0),
+                               if_match=created.headers["Etag"])
+            api.update_project(id=1, update_project_request=v5.UpdateProjectRequest(avatar_file_id=None))
+            saved = api.update_project(id=1, update_project_request=v5.UpdateProjectRequest.from_dict(patch_body))
 
         create, listing, edit, clear, save = send.call_args_list
         self.assertEqual(create.args, ("POST", host + "/projects"))
+        self.assertEqual(create.kwargs["headers"]["Idempotency-Key"], "create-1")
+        self.assertEqual(create.kwargs["headers"]["Accept-Language"], "ru")
+        self.assertEqual(edit.kwargs["headers"]["If-Match"], '"v1"')
+        self.assertEqual(result.headers["X-Order-Version"], order)
         self.assertEqual(json.loads(create.kwargs["body"]), body)
         self.assertEqual(unquote(listing.args[1]), host + "/projects?sort=name:asc,id:desc&limit=10")
         self.assertEqual(edit.args, ("PATCH", host + "/projects/1"))
@@ -63,12 +72,13 @@ class ProjectsPreviewTest(unittest.TestCase):
         self.assertEqual(save.args, ("PATCH", host + "/projects/1"))
         self.assertEqual(json.loads(save.kwargs["body"]), patch_body)
         self.assertEqual(saved.settings.to_dict(), settings)
-        self.assertNotIn("settings", result.data[0].to_dict())
+        self.assertNotIn("settings", result.data.data[0].to_dict())
         for request in send.call_args_list:
             self.assertEqual(request.kwargs["headers"]["Authorization"], "Bearer local-test")
-        self.assertEqual(created.to_dict(), project)
-        self.assertEqual(result.data, [created])
-        self.assertEqual(result.pagination.to_dict(), pagination)
+        self.assertEqual(created.data.to_dict(), detail)
+        self.assertIsInstance(result.data.data[0], v5.ProjectSummary)
+        self.assertEqual(result.data.data[0].to_dict(), project)
+        self.assertEqual(result.data.pagination.to_dict(), pagination)
 
     def test_project_members_and_standalone_cursors(self):
         host = "http://127.0.0.1:18090/v5"
@@ -153,3 +163,28 @@ class ProjectsPreviewTest(unittest.TestCase):
         self.assertNotIn("Accept-Language", default.kwargs["headers"])
         self.assertEqual(localized.kwargs["headers"]["Accept-Language"], "ru")
         self.assertEqual(json.loads(invite.kwargs["body"]), body)
+
+    def test_timezones_and_field_errors(self):
+        host = "http://127.0.0.1:18090/v5"
+        config = v5.Configuration(host=host, access_token="local-test")
+        page = {"data": [{"id": 1, "name": "Asia/Kathmandu", "utc_offset": 5.75}],
+                "pagination": {"next": "next.cursor", "previous": None}}
+        error = {"name": "UnprocessableEntityError", "code": "validation_failed", "status": 422,
+                 "message": "Validation failed.", "errors": [
+                     {"field": "settings.hashtag_max", "code": "max", "message": "Too large.", "params": {"max": 30}},
+                 ]}
+        with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
+            send.side_effect = [
+                HTTPResponse(status=200, headers={"X-Request-Id": "req-1"}, body=json.dumps(page).encode()),
+                HTTPResponse(status=200, body=json.dumps(page).encode()),
+                HTTPResponse(status=422, body=json.dumps(error).encode()),
+            ]
+            zones = v5.TimezonesApi(client)
+            first = zones.get_timezones_with_http_info(name="Asia", limit=1)
+            self.assertEqual(first.headers["X-Request-Id"], "req-1")
+            self.assertEqual(first.data.data[0].utc_offset, 5.75)
+            zones.get_timezones(before=first.data.pagination.next)
+            self.assertEqual(send.call_args.args, ("GET", host + "/timezones?before=next.cursor"))
+            with self.assertRaises(v5.ApiException) as raised:
+                v5.ProjectsApi(client).update_project(id=1, update_project_request=v5.UpdateProjectRequest(color=1))
+            self.assertEqual(raised.exception.data.to_dict(), error)
