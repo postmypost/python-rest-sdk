@@ -1,7 +1,7 @@
 import json
 import unittest
-from unittest.mock import patch
 from io import BytesIO
+from unittest.mock import patch
 from urllib.parse import unquote
 
 from urllib3 import HTTPResponse
@@ -15,6 +15,14 @@ class ProjectsPreviewTest(unittest.TestCase):
         self.assertEqual(v5.UpdateProjectRequest.from_json('{"avatar_file_id":null}').to_dict(),
                          {"avatar_file_id": None})
 
+    def test_nested_patch_keeps_only_explicit_fields(self):
+        for settings in ({"publication_time": "12:30:00"},
+                         {"hashtag_min": 0, "hashtag_max": 3},
+                         {"hashtag_min": None},
+                         {"hashtag_min": None, "hashtag_max": None}):
+            body = {"settings": settings}
+            self.assertEqual(v5.UpdateProjectRequest.from_json(json.dumps(body)).to_dict(), body)
+
     def test_create_and_list(self):
         self.assertIsNot(v5.ProjectsApi, ProjectsApi)
         host = "http://127.0.0.1:18090/v5"
@@ -25,6 +33,8 @@ class ProjectsPreviewTest(unittest.TestCase):
         settings = {"publication_time": "12:30:00", "substitute_hashtag_publication": 0,
                     "substitute_hashtag_comment": 0, "hashtag_random": 0,
                     "substitute_location_rule": 0, "hashtag_min": None, "hashtag_max": None}
+        patch_body = {"settings": {"hashtag_min": None, "hashtag_max": None},
+                      "previous_index": 1, "current_index": 0}
         pagination = {"next": "next.cursor", "previous": None}
 
         with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
@@ -34,14 +44,14 @@ class ProjectsPreviewTest(unittest.TestCase):
                 HTTPResponse(status=200, body=json.dumps({"data": [project], "pagination": pagination}).encode()),
                 HTTPResponse(status=200, body=json.dumps(project).encode()),
                 HTTPResponse(status=200, body=json.dumps(project).encode()),
-                HTTPResponse(status=200, body=json.dumps(settings).encode()),
+                HTTPResponse(status=200, body=json.dumps({**project, "settings": settings}).encode()),
             ]
             created = api.create_project(v5.CreateProjectRequest(**body))
             result = api.get_projects(sort="name:asc,id:desc", limit=10)
 
             api.update_project(1, v5.UpdateProjectRequest(color=0))
             api.update_project(1, v5.UpdateProjectRequest(avatar_file_id=None))
-            saved = api.update_project_settings(1, v5.ProjectSettings(**settings))
+            saved = api.update_project(1, v5.UpdateProjectRequest.from_dict(patch_body))
 
         create, listing, edit, clear, save = send.call_args_list
         self.assertEqual(create.args, ("POST", host + "/projects"))
@@ -50,9 +60,10 @@ class ProjectsPreviewTest(unittest.TestCase):
         self.assertEqual(edit.args, ("PATCH", host + "/projects/1"))
         self.assertEqual(json.loads(edit.kwargs["body"]), {"color": 0})
         self.assertEqual(json.loads(clear.kwargs["body"]), {"avatar_file_id": None})
-        self.assertEqual(save.args, ("PUT", host + "/projects/1/settings"))
-        self.assertEqual(json.loads(save.kwargs["body"]), settings)
-        self.assertEqual(saved.to_dict(), settings)
+        self.assertEqual(save.args, ("PATCH", host + "/projects/1"))
+        self.assertEqual(json.loads(save.kwargs["body"]), patch_body)
+        self.assertEqual(saved.settings.to_dict(), settings)
+        self.assertNotIn("settings", result.data[0].to_dict())
         for request in send.call_args_list:
             self.assertEqual(request.kwargs["headers"]["Authorization"], "Bearer local-test")
         self.assertEqual(created.to_dict(), project)
@@ -87,3 +98,27 @@ class ProjectsPreviewTest(unittest.TestCase):
             host + "/projects?after=prev.cursor",
             host + "/projects/12/members/2",
         ])
+
+    def test_invitations(self):
+        host = "http://127.0.0.1:18090/v5"
+        url = host + "/projects/12/invitations"
+        config = v5.Configuration(host=host, access_token="local-test")
+        body = {"email": "colleague@example.test", "rule_names": ["postProjectPublicationIndex"]}
+        pending = {**body, "id": 23, "project_id": 12, "status": "pending", "user_type": 1, "user_id": None}
+        page = {"data": [pending], "pagination": {"next": None, "previous": None}}
+        with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
+            api = v5.ProjectsApi(client)
+            send.side_effect = [
+                HTTPResponse(status=201, body=json.dumps(pending).encode()),
+                HTTPResponse(status=200, body=json.dumps(page).encode()),
+                HTTPResponse(status=204, body=BytesIO()),
+            ]
+            invite = api.create_project_invitation(12, v5.CreateProjectInvitationRequest(**body))
+            self.assertEqual(invite.to_dict(), pending)
+            self.assertEqual(api.get_project_invitations(12, before="next.cursor").data, [invite])
+            api.cancel_project_invitation(12, invite.id)
+        create, listing, cancel = send.call_args_list
+        self.assertEqual(create.args, ("POST", url))
+        self.assertEqual(json.loads(create.kwargs["body"]), body)
+        self.assertEqual(listing.args, ("GET", url + "?before=next.cursor"))
+        self.assertEqual(cancel.args, ("DELETE", url + "/23"))
