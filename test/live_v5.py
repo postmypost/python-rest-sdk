@@ -17,7 +17,7 @@ class V5LiveTest(unittest.TestCase):
         with v5.ApiClient(config) as client:
             pool = client.rest_client.pool_manager
             pool.request = partial(pool.request, redirect=False)
-            zones = v5.TimezonesApi(client).get_timezones_with_http_info(id=302)
+            zones = v5.ReferenceApi(client).get_timezones_with_http_info(id=302)
             self.assertEqual(zones.data.data[0].utc_offset, 5.75)
             self.assertTrue({k.lower(): v for k, v in zones.headers.items()}["x-request-id"])
 

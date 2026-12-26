@@ -83,7 +83,7 @@ class ProjectsPreviewTest(unittest.TestCase):
     def test_project_members_and_standalone_cursors(self):
         host = "http://127.0.0.1:18090/v5"
         config = v5.Configuration(host=host, access_token="local-test")
-        member = {"project_id": 12, "id": 1, "user_id": 2, "name": "User 2",
+        member = {"project_id": 12, "id": 1, "user_id": 2, "name": "User 2", "version": "a" * 64,
                   "access_type": 2, "user_type": 1, "rule_names": ["postProjectPublicationIndex"]}
         pagination = {"next": "next.cursor", "previous": "prev.cursor"}
         with v5.ApiClient(config) as client, patch.object(client.rest_client.pool_manager, "request") as send:
@@ -92,21 +92,23 @@ class ProjectsPreviewTest(unittest.TestCase):
                 HTTPResponse(status=200, body=json.dumps({"data": data, "pagination": pagination}).encode())
                 for data in ([member], [], [], [], [])
             ] + [HTTPResponse(status=204, body=BytesIO())]
-            page = api.get_project_members(12, limit=10)
-            self.assertEqual(page.data[0].project_id, 12)
-            api.get_project_members(12, before=page.pagination.next)
-            api.get_project_members(12, after=page.pagination.previous)
+            page = api.get_project_members(id=12, limit=10)
+            row = page.data[0]
+            self.assertEqual(row.project_id, 12)
+            api.get_project_members(id=12, before=page.pagination.next)
+            api.get_project_members(id=12, after=page.pagination.previous)
             api.get_projects(before="next.cursor")
             api.get_projects(after="prev.cursor")
-            api.remove_project_member(12, 2)
+            api.remove_project_member(id=12, member_id=row.id, if_match=f'"{row.version}"')
         self.assertEqual(send.call_args.args[0], "DELETE")
+        self.assertEqual(send.call_args.kwargs["headers"]["If-Match"], f'"{member["version"]}"')
         self.assertEqual([unquote(r.args[1]) for r in send.call_args_list], [
             host + "/projects/12/members?limit=10",
             host + "/projects/12/members?before=next.cursor",
             host + "/projects/12/members?after=prev.cursor",
             host + "/projects?before=next.cursor",
             host + "/projects?after=prev.cursor",
-            host + "/projects/12/members/2",
+            host + "/projects/12/members/1",
         ])
 
     def test_invitations(self):
@@ -150,8 +152,8 @@ class ProjectsPreviewTest(unittest.TestCase):
                 HTTPResponse(status=200, body=json.dumps(choices).encode()),
                 HTTPResponse(status=201, body=json.dumps(pending).encode()),
             ]
-            api.get_project_access_rules(12)
-            rules = api.get_project_access_rules(12, accept_language="ru").data
+            api.get_project_access_rules(project_id=12)
+            rules = api.get_project_access_rules(project_id=12, accept_language="ru").data
             selected = next(rule for rule in rules if rule.name == v5.ProjectRuleName.POSTPROJECTPUBLICATIONINDEX)
             self.assertEqual(selected.title, "Просмотр публикаций")
             self.assertIs(selected.parent_name, v5.ProjectRuleName.POSTPROJECTPUBLICATIONMODERATION)
@@ -159,7 +161,7 @@ class ProjectsPreviewTest(unittest.TestCase):
                 email=body["email"], rule_names=[selected.name],
             ))
         default, localized, invite = send.call_args_list
-        self.assertEqual(localized.args, ("GET", host + "/projects/12/access-rules"))
+        self.assertEqual(localized.args, ("GET", host + "/access-rules?project_id=12"))
         self.assertNotIn("Accept-Language", default.kwargs["headers"])
         self.assertEqual(localized.kwargs["headers"]["Accept-Language"], "ru")
         self.assertEqual(json.loads(invite.kwargs["body"]), body)
@@ -179,12 +181,12 @@ class ProjectsPreviewTest(unittest.TestCase):
                 HTTPResponse(status=200, body=json.dumps(page).encode()),
                 HTTPResponse(status=422, body=json.dumps(error).encode()),
             ]
-            zones = v5.TimezonesApi(client)
+            zones = v5.ReferenceApi(client)
             first = zones.get_timezones_with_http_info(name="Asia", limit=1)
             self.assertEqual(first.headers["X-Request-Id"], "req-1")
             self.assertEqual(first.data.data[0].utc_offset, 5.75)
             zones.get_timezones(before=first.data.pagination.next)
-            self.assertEqual(send.call_args.args, ("GET", host + "/timezones?before=next.cursor"))
+            self.assertEqual(send.call_args.args, ("GET", host + "/reference/timezones?before=next.cursor"))
             with self.assertRaises(v5.ApiException) as raised:
                 v5.ProjectsApi(client).update_project(id=1, update_project_request=v5.UpdateProjectRequest(color=1))
             self.assertEqual(raised.exception.data.to_dict(), error)
